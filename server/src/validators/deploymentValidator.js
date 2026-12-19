@@ -33,7 +33,13 @@ const updateChecklistSchema = z.object({
   completed: z.boolean()
 });
 
+const approvalDecisionSchema = z.object({
+  decision: z.enum(["approved", "rejected"]),
+  comment: z.string().trim().max(500).optional()
+});
+
 module.exports = {
   createDeploymentSchema,
-  updateChecklistSchema
+  updateChecklistSchema,
+  approvalDecisionSchema
 };

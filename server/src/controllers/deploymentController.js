@@ -5,7 +5,8 @@ const mongoose = require("mongoose");
 
 const {
   createDeploymentSchema,
-  updateChecklistSchema
+  updateChecklistSchema,
+  approvalDecisionSchema
 } = require("../validators/deploymentValidator");
 
 // CREATE DEPLOYMENT
@@ -310,11 +311,110 @@ const getDeploymentAccessFilter = (user) => {
   return { createdBy: user._id };
 };
 
+const reviewDeployment = async (req, res, next) => {
+  try {
+    // Only admins can review deployments
+    if (req.user.role !== "admin") {
+      return res.status(403).json({
+        message: "Only admins can review deployments"
+      });
+    }
+
+    // Validate deployment ID
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(400).json({
+        message: "Invalid deployment ID"
+      });
+    }
+
+    // Validate request body
+    const validation = approvalDecisionSchema.safeParse(req.body);
+
+    if (!validation.success) {
+      return res.status(400).json({
+        message: "Validation failed",
+        errors: validation.error.flatten()
+      });
+    }
+
+    const { decision, comment = "" } = validation.data;
+
+    const deployment = await Deployment.findById(req.params.id);
+
+    if (!deployment) {
+      return res.status(404).json({
+        message: "Deployment not found"
+      });
+    }
+
+    // Only pending deployments can be reviewed
+    if (deployment.status !== "pending_approval") {
+      return res.status(400).json({
+        message: "Deployment is not awaiting approval"
+      });
+    }
+
+    // Prevent self-approval
+    if (deployment.createdBy.toString() === req.user._id.toString()) {
+      return res.status(403).json({
+        message: "You cannot approve your own deployment"
+      });
+    }
+
+    // Record the decision
+    deployment.approvalHistory.push({
+      approverId: req.user._id,
+      decision,
+      comment,
+      cycle: deployment.approvalCycle,
+      decidedAt: new Date()
+    });
+
+    deployment.status = decision;
+
+    await deployment.save();
+
+    return res.status(200).json({
+      message: `Deployment ${decision} successfully`,
+      deployment
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const getPendingApprovals = async (req, res, next) => {
+  try {
+    if (req.user.role !== "admin") {
+      return res.status(403).json({
+        message: "Only admins can view pending approvals"
+      });
+    }
+
+    const deployments = await Deployment.find({
+      status: "pending_approval",
+      createdBy: { $ne: req.user._id }
+    })
+      .populate("serviceId", "name")
+      .populate("createdBy", "name email")
+      .sort({ createdAt: 1 });
+
+    return res.status(200).json({
+      count: deployments.length,
+      deployments
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 
 module.exports = {
   createDeployment,
   getDeployments,
   getDeploymentById,
   updateChecklist,
-  submitDeployment
+  submitDeployment,
+  reviewDeployment,
+  getPendingApprovals
 };

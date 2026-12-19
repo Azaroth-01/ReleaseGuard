@@ -8,7 +8,9 @@ const {
   getDeployments,
   getDeploymentById,
   updateChecklist,
-  submitDeployment
+  submitDeployment,
+  reviewDeployment,
+  getPendingApprovals
 } = require("../controllers/deploymentController");
 
 const router = express.Router();
@@ -21,7 +23,9 @@ router.route("/")
 
 router.patch("/:id/checklist", updateChecklist);
 router.patch("/:id/submit", submitDeployment);
-
+router.patch("/:id/review", reviewDeployment);
+router.get("/pending-approvals", getPendingApprovals);
 router.get("/:id", getDeploymentById);
+
 
 module.exports = router;

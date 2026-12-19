@@ -70,21 +70,25 @@ const registerUser = async (req, res) => {
     });
 
   } catch (error) {
-    // Handle duplicate email race condition
-    if (error.code === 11000) {
-      return res.status(409).json({
-        success: false,
-        message: "An account with this email already exists"
-      });
-    }
+  if (error.code === 11000) {
+    console.error("Duplicate key error:", {
+      keyPattern: error.keyPattern,
+      keyValue: error.keyValue
+    });
 
-    console.error("Registration error:", error.message);
-
-    return res.status(500).json({
+    return res.status(409).json({
       success: false,
-      message: "Unable to register user"
+      message: "An account with this email already exists"
     });
   }
+
+  console.error("Registration error:", error);
+
+  return res.status(500).json({
+    success: false,
+    message: "Unable to register user"
+  });
+}
 };
 
 

@@ -1,6 +1,12 @@
 
 require("dotenv").config();
 
+
+const jwtSecret = process.env.JWT_SECRET;
+if (!jwtSecret || Buffer.byteLength(jwtSecret, "utf8") < 32) {
+  console.error("JWT_SECRET must be set to a random value of at least 32 bytes");
+  process.exit(1);
+}
 const app = require("./src/app");
 const connectDB = require("./src/config/db");
 

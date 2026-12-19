@@ -2,6 +2,11 @@
 const express = require("express");
 const cors = require("cors");
 
+const authRoutes = require("./routes/authRoutes");
+const serviceRoutes = require("./routes/serviceRoutes");
+const deploymentRoutes = require("./routes/deploymentRoutes");
+
+
 const app = express();
 
 // Middleware
@@ -19,6 +24,10 @@ app.get("/api/health", (req, res) => {
     message: "ReleaseGuard API is running"
   });
 });
+
+app.use("/api/auth", authRoutes);
+app.use("/api/services", serviceRoutes);
+app.use("/api/deployments", deploymentRoutes);
 
 // 404 handler
 app.use((req, res) => {

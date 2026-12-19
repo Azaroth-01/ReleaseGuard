@@ -6,7 +6,8 @@ const mongoose = require("mongoose");
 const {
   createDeploymentSchema,
   updateChecklistSchema,
-  approvalDecisionSchema
+  approvalDecisionSchema,
+  executionResultSchema
 } = require("../validators/deploymentValidator");
 
 const { createAuditLog } = require("../services/auditService");
@@ -252,10 +253,10 @@ const updateChecklist = async (req, res) => {
         action: "CHECKLIST_UPDATED",
         entityId: deployment._id,
         details: {
-         itemId,
-            itemTitle: item.title,
-         completed
-        }
+  itemId: validation.data.itemId,
+  itemTitle: item.title,
+  completed: validation.data.completed
+}
     });
 
     return res.status(200).json({

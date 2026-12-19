@@ -5,7 +5,7 @@ const cors = require("cors");
 const authRoutes = require("./routes/authRoutes");
 const serviceRoutes = require("./routes/serviceRoutes");
 const deploymentRoutes = require("./routes/deploymentRoutes");
-
+const dashboardRoutes = require("./routes/dashboardRoutes");
 
 const app = express();
 
@@ -28,7 +28,7 @@ app.get("/api/health", (req, res) => {
 app.use("/api/auth", authRoutes);
 app.use("/api/services", serviceRoutes);
 app.use("/api/deployments", deploymentRoutes);
-
+app.use("/api/dashboard", dashboardRoutes);
 // 404 handler
 app.use((req, res) => {
   res.status(404).json({

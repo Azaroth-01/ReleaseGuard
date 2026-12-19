@@ -38,8 +38,14 @@ const approvalDecisionSchema = z.object({
   comment: z.string().trim().max(500).optional()
 });
 
+const executionResultSchema = z.object({
+  outcome: z.enum(["successful", "failed"]),
+  notes: z.string().trim().max(1000).optional()
+});
+
 module.exports = {
   createDeploymentSchema,
   updateChecklistSchema,
-  approvalDecisionSchema
+  approvalDecisionSchema,
+  executionResultSchema
 };

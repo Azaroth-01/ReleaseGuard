@@ -9,6 +9,9 @@ const {
   approvalDecisionSchema
 } = require("../validators/deploymentValidator");
 
+const { createAuditLog } = require("../services/auditService");
+const AuditLog = require("../models/AuditLog");
+
 // CREATE DEPLOYMENT
 const createDeployment = async (req, res) => {
   try {
@@ -95,6 +98,17 @@ const createDeployment = async (req, res) => {
       { path: "createdBy", select: "name email" }
     ]);
 
+    await createAuditLog({
+        userId: req.user._id,
+         action: "DEPLOYMENT_CREATED",
+         entityId: deployment._id,
+         details: {
+         version: deployment.version,
+        environment: deployment.environment,
+         status: deployment.status
+    }
+    });
+
     return res.status(201).json({
       success: true,
       message: "Deployment created successfully",
@@ -109,6 +123,10 @@ const createDeployment = async (req, res) => {
       message: "Unable to create deployment"
     });
   }
+
+  
+
+
 };
 
 
@@ -229,6 +247,17 @@ const updateChecklist = async (req, res) => {
 
     await deployment.save();
 
+    await createAuditLog({
+        userId: req.user._id,
+        action: "CHECKLIST_UPDATED",
+        entityId: deployment._id,
+        details: {
+         itemId,
+            itemTitle: item.title,
+         completed
+        }
+    });
+
     return res.status(200).json({
       success: true,
       message: "Checklist updated successfully",
@@ -287,6 +316,16 @@ const submitDeployment = async (req, res) => {
     deployment.approvalCycle += 1;
 
     await deployment.save();
+
+    await createAuditLog({
+  userId: req.user._id,
+  action: "DEPLOYMENT_SUBMITTED",
+  entityId: deployment._id,
+  details: {
+    approvalCycle: deployment.approvalCycle,
+    status: deployment.status
+  }
+});
 
     return res.status(200).json({
       success: true,
@@ -373,6 +412,22 @@ const reviewDeployment = async (req, res, next) => {
     deployment.status = decision;
 
     await deployment.save();
+    
+    await createAuditLog({
+  userId: req.user._id,
+  action:
+    decision === "approved"
+      ? "DEPLOYMENT_APPROVED"
+      : "DEPLOYMENT_REJECTED",
+  entityId: deployment._id,
+  details: {
+    decision,
+    comment,
+    approvalCycle: deployment.approvalCycle
+  }
+});
+
+
 
     return res.status(200).json({
       message: `Deployment ${decision} successfully`,
@@ -408,6 +463,159 @@ const getPendingApprovals = async (req, res, next) => {
   }
 };
 
+const getDeploymentAuditLogs = async (req, res, next) => {
+  try {
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(400).json({
+        message: "Invalid deployment ID"
+      });
+    }
+
+    // Verify that the user can access this deployment
+    const deployment = await Deployment.findOne({
+      _id: req.params.id,
+      ...getDeploymentAccessFilter(req.user)
+    });
+
+    if (!deployment) {
+      return res.status(404).json({
+        message: "Deployment not found"
+      });
+    }
+
+    const logs = await AuditLog.find({
+      entityId: deployment._id
+    })
+      .populate("userId", "name email role")
+      .sort({ createdAt: -1 });
+
+    return res.status(200).json({
+      count: logs.length,
+      logs
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const startDeployment = async (req, res, next) => {
+  try {
+    if (req.user.role !== "admin") {
+      return res.status(403).json({
+        message: "Only admins can start deployments"
+      });
+    }
+
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(400).json({
+        message: "Invalid deployment ID"
+      });
+    }
+
+    const deployment = await Deployment.findById(req.params.id);
+
+    if (!deployment) {
+      return res.status(404).json({
+        message: "Deployment not found"
+      });
+    }
+
+    if (deployment.status !== "approved") {
+      return res.status(400).json({
+        message: "Only approved deployments can be started"
+      });
+    }
+
+    deployment.status = "in_progress";
+    deployment.execution.startedAt = new Date();
+
+    await deployment.save();
+
+    await createAuditLog({
+      userId: req.user._id,
+      action: "DEPLOYMENT_STARTED",
+      entityId: deployment._id,
+      details: {
+        status: deployment.status
+      }
+    });
+
+    return res.status(200).json({
+      message: "Deployment execution started",
+      deployment
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const completeDeployment = async (req, res, next) => {
+  try {
+    if (req.user.role !== "admin") {
+      return res.status(403).json({
+        message: "Only admins can complete deployments"
+      });
+    }
+
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(400).json({
+        message: "Invalid deployment ID"
+      });
+    }
+
+    const validation = executionResultSchema.safeParse(req.body);
+
+    if (!validation.success) {
+      return res.status(400).json({
+        message: "Validation failed",
+        errors: validation.error.flatten()
+      });
+    }
+
+    const { outcome, notes = "" } = validation.data;
+
+    const deployment = await Deployment.findById(req.params.id);
+
+    if (!deployment) {
+      return res.status(404).json({
+        message: "Deployment not found"
+      });
+    }
+
+    if (deployment.status !== "in_progress") {
+      return res.status(400).json({
+        message: "Only in-progress deployments can be completed"
+      });
+    }
+
+    deployment.status = outcome;
+    deployment.execution.completedAt = new Date();
+    deployment.execution.outcome = outcome;
+    deployment.execution.notes = notes;
+
+    await deployment.save();
+
+    await createAuditLog({
+      userId: req.user._id,
+      action:
+        outcome === "successful"
+          ? "DEPLOYMENT_SUCCEEDED"
+          : "DEPLOYMENT_FAILED",
+      entityId: deployment._id,
+      details: {
+        outcome,
+        notes
+      }
+    });
+
+    return res.status(200).json({
+      message: `Deployment marked as ${outcome}`,
+      deployment
+    });
+  } catch (error) {
+    next(error);
+  }
+};
 
 module.exports = {
   createDeployment,
@@ -416,5 +624,8 @@ module.exports = {
   updateChecklist,
   submitDeployment,
   reviewDeployment,
-  getPendingApprovals
+  getPendingApprovals,
+  getDeploymentAuditLogs,
+  startDeployment,
+  completeDeployment
 };

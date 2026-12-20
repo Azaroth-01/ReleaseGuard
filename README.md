@@ -329,7 +329,25 @@ Open `http://localhost:5173` in your browser and register an account.
 10. Review the deployment's audit history.
 
 ---
+## Screenshots
 
+### Dashboard
+![Dashboard](docs/screenshots/Dashboard.png)
+
+### Service Registry
+![Services](docs/screenshots/ServiceCreation.png)
+
+### Deployment Management
+![Deployments](docs/screenshots/Deployments.png)
+
+### Deployment Details
+![Deployment Details](docs/screenshots/DeploymentCreation.png)
+
+### Approval Management
+![Approvals](docs/screenshots/Approvals.png)
+
+### Audit History
+![Audit History](docs/screenshots/AuditLogs.png)
 
 ## AI-Assisted Development Experience – Code0
 

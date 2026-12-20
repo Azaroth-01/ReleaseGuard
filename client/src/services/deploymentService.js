@@ -72,3 +72,8 @@ export const completeDeployment = async (id, outcome, notes = "") => {
 
   return response.data.deployment;
 };
+
+export const getAllAuditLogs = async () => {
+  const response = await api.get("/audit-logs");
+  return response.data.logs;
+};

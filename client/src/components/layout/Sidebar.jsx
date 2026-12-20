@@ -8,16 +8,46 @@ import {
   FileText,
   X,
 } from "lucide-react";
+import { useAuth } from "../../context/AuthContext";
+
 
 const navItems = [
-  { to: "/", label: "Dashboard", icon: LayoutDashboard, end: true },
-  { to: "/services", label: "Services", icon: Server },
-  { to: "/deployments", label: "Deployments", icon: Rocket },
-  { to: "/approvals", label: "Approvals", icon: CheckSquare },
-  { to: "/audit-logs", label: "Audit Logs", icon: FileText },
+  {
+    to: "/",
+    label: "Dashboard",
+    icon: LayoutDashboard,
+    end: true,
+    roles: ["admin", "developer"],
+  },
+  {
+    to: "/services",
+    label: "Services",
+    icon: Server,
+    roles: ["admin", "developer"],
+  },
+  {
+    to: "/deployments",
+    label: "Deployments",
+    icon: Rocket,
+    roles: ["admin", "developer"],
+  },
+  {
+    to: "/approvals",
+    label: "Approvals",
+    icon: CheckSquare,
+    roles: ["admin"],
+  },
+  {
+    to: "/audit-logs",
+    label: "Audit Logs",
+    icon: FileText,
+    roles: ["admin"],
+  },
 ];
 
 export default function Sidebar({ isOpen, onClose }) {
+
+    const { user } = useAuth();
   return (
     <>
       {/* Mobile backdrop */}
@@ -56,39 +86,46 @@ export default function Sidebar({ isOpen, onClose }) {
         </div>
 
         {/* Navigation links */}
-        <nav className="flex-1 space-y-1 px-3 py-4" aria-label="Main navigation">
-          {navItems.map(({ to, label, icon: Icon, end }) => (
-            <NavLink
-              key={to}
-              to={to}
-              end={end}
-              onClick={onClose}
-              className={({ isActive }) =>
-                `group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${
+        {/* Navigation links */}
+<nav className="flex-1 space-y-1 px-3 py-4" aria-label="Main navigation">
+  {navItems
+    .filter((item) => item.roles.includes(user?.role))
+    .map((item) => {
+      const { to, end, icon: Icon, label } = item;
+
+      return (
+        <NavLink
+          key={to}
+          to={to}
+          end={end}
+          onClick={onClose}
+          className={({ isActive }) =>
+            `group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${
+              isActive
+                ? "bg-violet-500/12 text-violet-300 ring-1 ring-violet-500/25"
+                : "text-slate-400 hover:bg-slate-800/60 hover:text-slate-100"
+            }`
+          }
+        >
+          {({ isActive }) => (
+            <>
+              <Icon
+                className={`size-4.5 shrink-0 ${
                   isActive
-                    ? "bg-violet-500/12 text-violet-300 ring-1 ring-violet-500/25"
-                    : "text-slate-400 hover:bg-slate-800/60 hover:text-slate-100"
-                }`
-              }
-            >
-              {({ isActive }) => (
-                <>
-                  <Icon
-                    className={`size-4.5 shrink-0 ${
-                      isActive
-                        ? "text-violet-400"
-                        : "text-slate-500 group-hover:text-slate-300"
-                    }`}
-                  />
-                  <span>{label}</span>
-                  {isActive && (
-                    <span className="ml-auto size-1.5 rounded-full bg-violet-400" />
-                  )}
-                </>
+                    ? "text-violet-400"
+                    : "text-slate-500 group-hover:text-slate-300"
+                }`}
+              />
+              <span>{label}</span>
+              {isActive && (
+                <span className="ml-auto size-1.5 rounded-full bg-violet-400" />
               )}
-            </NavLink>
-          ))}
-        </nav>
+            </>
+          )}
+        </NavLink>
+      );
+    })}
+</nav>
 
         {/* Subtle footer status */}
         <div className="border-t border-slate-800/80 px-4 py-3.5">

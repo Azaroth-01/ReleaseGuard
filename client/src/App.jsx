@@ -11,6 +11,7 @@ import Deployments from "./pages/Deployments";
 import CreateDeployment from "./pages/CreateDeployment";
 import DeploymentDetails from "./pages/DeploymentDetails";
 import Approvals from "./pages/Approvals";
+import AuditLogs from "./pages/AuditLogs";
 
 function PlaceholderPage({ title }) {
   return (
@@ -48,10 +49,7 @@ export default function App() {
           <Route path="/deployments/:id" element={<DeploymentDetails />} />
           <Route path="/approvals" element={<Approvals />} />
 
-          <Route
-            path="/audit-logs"
-            element={<PlaceholderPage title="Audit Logs" />}
-          />
+          <Route path="audit-logs" element={<AuditLogs />} />
         </Route>
 
         <Route path="*" element={<Navigate to="/" replace />} />

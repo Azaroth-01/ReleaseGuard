@@ -371,6 +371,4 @@ Using an AI coding assistant demonstrated that AI can accelerate software develo
 
 ---
 
-## License
 
-This project is developed for educational and assessment purposes. A license can be added to the repository if the project is intended for public reuse.

@@ -332,7 +332,7 @@ Open `http://localhost:5173` in your browser and register an account.
 ## Screenshots
 
 ### Dashboard
-![Dashboard](docs/screenshots/Dashboard.png)
+![Dashboard](./docs/screenshots/Dashboard.png)
 
 ### Service Registry
 ![Services](docs/screenshots/ServiceCreation.png)
